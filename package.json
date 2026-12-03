@@ -1,0 +1,20 @@
+{
+  "name": "smart-campus-ai",
+  "version": "1.0.0",
+  "description": "Smart University Map — Interactive campus map and UoS Guide Gemini AI assistant for the University of Sulaymaniyah.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "leaflet": "^1.9.4"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

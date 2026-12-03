@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Smart University Map | زانکۆی سلێمانی — UoS Guide</title>
+  <meta name="description" content="Smart University Map (smart-campus-ai) — Interactive Leaflet campus map and UoS Guide Gemini AI assistant for the University of Sulaymaniyah." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">🎓</div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 id="brand-title">Smart University Map</h1>
+            <span class="brand-badge" id="brand-project-badge">smart-campus-ai</span>
+          </div>
+          <p id="brand-subtitle">زانکۆی سلێمانی · نەخشەی زیرەکی کەمپەکان</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="campus-live-pill" id="campus-live-pill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="campus-pill-text">زانکۆی سلێمانی · UOS</span>
+        </div>
+
+        <button type="button" class="btn btn-outline btn-sm" id="btn-directory-toggle" aria-expanded="false">
+          <span aria-hidden="true">📋</span>
+          <span data-i18n="navDirectory">پێڕستی شوێنەکان</span>
+        </button>
+
+        <button type="button" class="btn btn-gold btn-sm" id="btn-open-share">
+          <span aria-hidden="true">📱</span>
+          <span data-i18n="shareBtn">هاوبەشکردن و QR</span>
+        </button>
+
+        <button type="button" class="btn btn-lang" id="btn-lang-toggle" aria-label="Switch language">
+          <span id="lang-toggle-label">English</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CAMPUS OVERVIEW BANNER -->
+    <section class="campus-banner" aria-label="University of Sulaymaniyah overview">
+      <div class="campus-banner-copy">
+        <span class="campus-tag" id="campus-banner-tag">زانکۆی سلێمانی · University of Sulaymaniyah</span>
+        <h2 id="campus-banner-title">نەخشەی زیرەکی زانکۆی سلێمانی</h2>
+        <p id="campus-banner-desc">
+          شوێنی ڕاستەقینەی کەمپەکان، کۆلێژەکان، بەشەکان، تاقیگەکان، کتێبخانەکان و هۆڵەکانی زانکۆی سلێمانی لەسەر نەخشە بدۆزەرەوە یان پرسیار لە UoS Guide بکە.
+        </p>
+      </div>
+      <div class="campus-quick-strip" id="campus-quick-strip">
+        <!-- Populated dynamically with key UOS campuses/landmarks -->
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="workspace" id="workspace">
+      <!-- MAP & FILTERS COLUMN -->
+      <section class="panel map-panel is-active-mobile" id="panel-map" aria-label="Interactive Campus Map">
+        <div class="map-controls-bar">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="map-search"
+              autocomplete="off"
+              placeholder="گەڕان بەدوای کەمپ، کۆلێژ، بەش، کتێبخانە، یان تاقیگە..."
+            />
+            <button type="button" class="clear-search hidden" id="btn-clear-search" aria-label="Clear search">✕</button>
+          </div>
+
+          <div class="campus-pills" id="campus-pills" role="tablist" aria-label="Campus filter">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="category-chips" id="category-chips" role="tablist" aria-label="Category filter">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- LEAFLET MAP VIEWPORT -->
+        <div class="map-viewport" id="map-viewport">
+          <div id="leaflet-map" aria-label="University of Sulaymaniyah OpenStreetMap"></div>
+
+          <!-- ZOOM, LAYER & VIEW CONTROLS -->
+          <div class="map-floating-tools">
+            <button type="button" class="map-tool-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+            <button type="button" class="map-tool-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+            <button type="button" class="map-tool-btn" id="btn-zoom-reset" title="Reset view" aria-label="Reset view">⌖</button>
+            <button type="button" class="map-tool-btn map-layer-btn" id="btn-map-layer" title="Toggle Satellite / Street" aria-label="Toggle map style">🛰️</button>
+          </div>
+
+          <!-- RESULTS COUNT BADGE -->
+          <div class="map-count-pill" id="map-count-pill"></div>
+
+          <!-- EMPTY STATE -->
+          <div class="map-empty-state hidden" id="map-empty-state">
+            <p id="map-empty-text">هیچ شوێنێک نەدۆزرایەوە بەپێی ئەم گەڕانە.</p>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-reset-filters">
+              <span data-i18n="resetFilters">پیشاندانی هەموو شوێنەکان</span>
+            </button>
+          </div>
+
+          <!-- SELECTED PLACE INFO CARD -->
+          <article class="place-info-card hidden" id="place-info-card" aria-live="polite">
+            <button type="button" class="card-close-btn" id="btn-close-card" aria-label="Close info card">✕</button>
+            <div class="card-badges">
+              <span class="badge badge-category" id="card-category-badge"></span>
+              <span class="badge badge-campus" id="card-campus-badge"></span>
+            </div>
+            <h3 class="card-title" id="card-title"></h3>
+            <p class="card-subtitle" id="card-subtitle"></p>
+            <p class="card-desc" id="card-desc"></p>
+
+            <dl class="card-meta">
+              <div>
+                <dt data-i18n="labelBuilding">بینا و نهۆم</dt>
+                <dd id="card-building"></dd>
+              </div>
+              <div>
+                <dt data-i18n="labelHours">کاتی کراوەبوون</dt>
+                <dd id="card-hours"></dd>
+              </div>
+              <div class="full-row">
+                <dt data-i18n="labelDirections">ئاراستە و ناونیشان</dt>
+                <dd id="card-directions"></dd>
+              </div>
+            </dl>
+
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-ask-about-place">
+                <span>🤖</span>
+                <span data-i18n="askAboutPlace">پرسیار لە UoS Guide بکە</span>
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-share-place">
+                <span>🔗</span>
+                <span data-i18n="sharePlace">QR / لینک</span>
+              </button>
+              <a class="btn btn-outline btn-sm" id="btn-google-maps" href="#" target="_blank" rel="noopener noreferrer">
+                <span>🧭</span>
+                <span data-i18n="openGps">Google Maps</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- UOS GUIDE AI ASSISTANT COLUMN -->
+      <aside class="panel assistant-panel" id="panel-assistant" aria-label="UoS Guide AI Assistant">
+        <div class="assistant-header">
+          <div class="assistant-title-wrap">
+            <div class="ai-avatar" aria-hidden="true">✨</div>
+            <div>
+              <h2 id="assistant-title">UoS Guide</h2>
+              <p class="assistant-status" id="assistant-status">
+                <span class="status-dot" id="ai-status-dot"></span>
+                <span id="ai-status-text">ڕێبەری زیرەکی زانکۆی سلێمانی</span>
+              </p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-new-chat" title="New conversation">
+            <span data-i18n="newChat">گفتوگۆی نوێ</span>
+          </button>
+        </div>
+
+        <!-- QUICK-ASK BUTTONS -->
+        <div class="quick-ask-section">
+          <span class="quick-ask-label" data-i18n="quickAskTitle">پرسیارە خێراکان:</span>
+          <div class="quick-ask-list" id="quick-ask-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- CHAT MESSAGES -->
+        <div class="chat-messages" id="chat-messages" aria-live="polite">
+          <!-- Initial greeting populated dynamically -->
+        </div>
+
+        <!-- CHAT INPUT FORM -->
+        <form class="chat-form" id="chat-form">
+          <input
+            type="text"
+            id="chat-input"
+            autocomplete="off"
+            maxlength="500"
+            placeholder="پرسیار لە UoS Guide بکە... بۆ نموونە: کتێبخانەی ناوەندی لە کوێیە؟"
+          />
+          <button type="submit" class="btn btn-primary send-btn" id="btn-send-chat">
+            <span data-i18n="sendBtn">ناردن</span>
+          </button>
+        </form>
+      </aside>
+    </main>
+
+    <!-- DIRECTORY SECTION -->
+    <section class="directory-section hidden" id="directory-section" aria-label="University Directory">
+      <div class="directory-header">
+        <div>
+          <h2 id="directory-title">پێڕستی شوێنەکانی زانکۆی سلێمانی</h2>
+          <p id="directory-subtitle">کرتە لە هەر شوێنێک بکە بۆ نیشاندانی ڕاستەوخۆ لەسەر نەخشە.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-directory">
+          <span data-i18n="backToMap">گەڕانەوە بۆ نەخشە</span>
+        </button>
+      </div>
+      <div class="directory-grid" id="directory-grid"></div>
+    </section>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mobile-nav-btn active" data-mobile-tab="map" id="mob-tab-map">
+        <span class="mob-icon">🗺️</span>
+        <span data-i18n="tabMap">نەخشە</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="assistant" id="mob-tab-assistant">
+        <span class="mob-icon">🤖</span>
+        <span data-i18n="tabAi">UoS Guide</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="directory" id="mob-tab-directory">
+        <span class="mob-icon">🏛️</span>
+        <span data-i18n="tabDirectory">پێڕست</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mobile-tab="share" id="mob-tab-share">
+        <span class="mob-icon">📱</span>
+        <span data-i18n="tabShare">QR و لینک</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- SHARE & QR CODE MODAL -->
+  <div class="modal-backdrop hidden" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card">
+      <button type="button" class="card-close-btn" id="btn-close-share" aria-label="Close share modal">✕</button>
+      <div class="modal-head">
+        <span class="modal-icon">📱</span>
+        <div>
+          <h2 id="share-modal-title">هاوبەشکردنی نەخشەی زیرەکی زانکۆ</h2>
+          <p id="share-modal-subtitle">ئەم کۆدە QRـە سکان بکە یان لینکەکە بنێرە بۆ خوێندکاران و میوانانی زانکۆی سلێمانی.</p>
+        </div>
+      </div>
+
+      <div class="qr-scope-switch" id="qr-scope-switch">
+        <button type="button" class="btn btn-xs btn-primary" id="btn-qr-app" data-qr-mode="app">
+          <span data-i18n="qrEntireMap">هەموو نەخشەکە</span>
+        </button>
+        <button type="button" class="btn btn-xs btn-outline hidden" id="btn-qr-place" data-qr-mode="place">
+          <span id="qr-place-btn-label">تەنها ئەم شوێنە</span>
+        </button>
+      </div>
+
+      <div class="qr-preview-box">
+        <div class="qr-svg-frame" id="qr-svg-container"></div>
+        <p class="qr-caption" id="qr-caption">Smart University Map · زانکۆی سلێمانی</p>
+      </div>
+
+      <label class="qr-url-label" for="share-url-input" data-i18n="shareUrlLabel">لینکی هاوبەشکردن (دەتوانیت ناونیشانی سێرڤەر یان IP بگۆڕیت):</label>
+      <div class="share-url-row">
+        <input type="url" id="share-url-input" dir="ltr" />
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-link">
+          <span data-i18n="copyLink">کۆپیکردن</span>
+        </button>
+      </div>
+
+      <div class="share-modal-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-download-qr">
+          <span>⬇️</span>
+          <span data-i18n="downloadQr">داگرتنی QR (SVG)</span>
+        </button>
+        <button type="button" class="btn btn-gold btn-sm hidden" id="btn-native-share">
+          <span>📤</span>
+          <span data-i18n="nativeShare">ناردن لە مۆبایل</span>
+        </button>
+      </div>
+      <p class="copy-toast hidden" id="copy-toast"></p>
+    </div>
+  </div>
+
+  <!-- MOBILE AI LOCATION JUMP TOAST -->
+  <div class="mobile-focus-toast hidden" id="mobile-focus-toast">
+    <span id="mobile-focus-text"></span>
+    <button type="button" class="btn btn-xs btn-gold" id="btn-jump-to-map">
+      <span data-i18n="viewOnMap">بینین لەسەر نەخشە</span>
+    </button>
+  </div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
